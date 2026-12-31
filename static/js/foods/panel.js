@@ -519,9 +519,11 @@ export function mountFoodPanel({ context, save, setStatus }) {
   nodes.brandedKey.value = loadBrandedApiKey();
   nodes.brandedKeySave.addEventListener('click', () => {
     const saved = saveBrandedApiKey(nodes.brandedKey.value);
-    nodes.brandedKeyNote.textContent = saved
+    const message = saved
       ? nodes.brandedKey.value.trim() ? 'USDA API key saved on this device.' : 'Saved key removed.'
       : 'Could not save the key in this browser.';
+    nodes.brandedKeyNote.textContent = message;
+    setStatus(message, saved ? 'success' : 'error');
     if (saved) nodes.brandedKey.value = loadBrandedApiKey();
   });
   nodes.brandedSearch.addEventListener('click', onBrandedSearch);
