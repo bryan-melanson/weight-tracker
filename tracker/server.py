@@ -31,10 +31,11 @@ SECURITY_HEADERS = (
     ("Cache-Control", "no-store"),
     (
         "Content-Security-Policy",
-        # api.github.com is the single external host, reached only by the
-        # optional backup; everything else stays same-origin.
+        # The only external hosts are GitHub for optional backups and USDA for
+        # explicitly requested branded-food searches.
         "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
-        "connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; "
+        "connect-src 'self' https://api.github.com https://api.nal.usda.gov; "
+        "base-uri 'none'; form-action 'none'; "
         "frame-ancestors 'none'",
     ),
 )

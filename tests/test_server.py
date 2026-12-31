@@ -37,6 +37,8 @@ class TestStaticFiles:
         assert status == 200
         assert headers["Content-Type"].startswith("text/html")
         assert b"<title>" in body
+        assert b"https://api.nal.usda.gov" in body
+        assert "https://api.nal.usda.gov" in headers["Content-Security-Policy"]
 
     def test_serves_asset(self, live):
         status, _, headers = request(live + "/css/app.css")

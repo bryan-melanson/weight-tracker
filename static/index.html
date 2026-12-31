@@ -10,8 +10,9 @@
   <!-- The policy the Python server sends as a header, repeated here for the
        installed app, which is served by a static host that sends none.
        frame-ancestors is omitted because a meta policy may not set it.
-       api.github.com is the one external host, and only for backups. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+        api.github.com is for backups; api.nal.usda.gov is for branded-food
+        search. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com https://api.nal.usda.gov; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>&#9878;</text></svg>">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -175,7 +176,7 @@
       <ul class="food-items" id="food-items" aria-label="Foods on this day"></ul>
       <p class="field__hint food-card__source">
         Generic foods are searched on this device; branded foods use USDA search on request.
-        <span class="app-version">App version <span id="app-version">v14</span>.</span>
+        <span class="app-version">App version <span id="app-version">v15</span>.</span>
       </p>
     </section>
 
