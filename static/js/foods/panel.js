@@ -187,7 +187,7 @@ export function mountFoodPanel({ context, save, setStatus }) {
 
   function brandedButton(food) {
     const detail = `${fmtInt(food.kcal100)} kcal / 100 g${food.brandOwner ? ` · ${food.brandOwner}` : ''}`;
-    return resultButton(food.name, detail, () => openPicker(food), 'USDA Branded');
+    return resultButton(food.name, detail, () => openPicker(food));
   }
 
   function showResults() {
