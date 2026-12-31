@@ -11,7 +11,7 @@
    behaviour — meant an installed app could sit on a stale cache indefinitely,
    because quitting it is something the person using it has to think to do. */
 
-const CACHE_VERSION = 'v13';
+const CACHE_VERSION = 'v14';
 const CACHE_NAME = `weight-tracker-${CACHE_VERSION}`;
 
 const PRECACHE = [
@@ -47,6 +47,7 @@ const PRECACHE = [
   'js/charts/core.js',
   'js/charts/weight.js',
   'js/foods/catalog.js',
+  'js/foods/branded.js',
   'js/foods/panel.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
