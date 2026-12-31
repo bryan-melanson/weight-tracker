@@ -2,8 +2,8 @@
 
 The real releases cannot be fetched in a test, so these reproduce the parts
 of their layout the builder depends on: the CSVs nested in a folder, SR Legacy
-putting the measure in `modifier` with an undetermined unit, and Foundation
-Foods reporting energy only through the Atwater factors.
+putting the measure in `modifier` with an undetermined unit, Foundation Foods
+reporting energy only through the Atwater factors, and FNDDS survey portions.
 """
 
 import csv
@@ -113,6 +113,30 @@ def foundation():
     )
 
 
+@pytest.fixture
+def survey():
+    return _zip(
+        "FoodData_Central_survey_food_csv_2024-10-31",
+        {
+            "nutrient.csv": NUTRIENTS,
+            "measure_unit.csv": UNITS,
+            "food.csv": [
+                {"fdc_id": "30", "data_type": "survey_fndds_food", "description": "Chicken and rice casserole"},
+                {"fdc_id": "31", "data_type": "branded_food", "description": "A branded food is not in this index"},
+            ],
+            "food_nutrient.csv": [
+                # Survey foods reference nutrient number 208 rather than ID 1008.
+                {"id": "h", "fdc_id": "30", "nutrient_id": "208", "amount": "142"},
+                {"id": "i", "fdc_id": "31", "nutrient_id": "208", "amount": "300"},
+            ],
+            "food_portion.csv": [
+                _portion("30", "", "9999", "1 cup", "", "245"),
+                _portion("30", "", "9999", "Quantity not specified", "", "200"),
+            ],
+        },
+    )
+
+
 def _by_name(index):
     return {name: (kcal, portions) for name, kcal, portions in index["foods"]}
 
@@ -139,6 +163,26 @@ class TestBuild:
 
     def test_foundation_names_the_unit(self, foundation):
         assert _by_name(builder.build([foundation]))["Oats, whole grain, rolled"][1] == [["cup", 81]]
+
+    def test_includes_fndds_survey_foods_and_their_portions(self, survey):
+        foods = _by_name(builder.build([survey]))
+        assert foods["Chicken and rice casserole"] == (142, [["cup", 245]])
+        assert "A branded food is not in this index" not in foods
+
+    def test_generic_analysis_wins_over_survey_value_but_keeps_both_portions(self, sr_legacy):
+        survey = _zip(
+            "FoodData_Central_survey_food_csv_2024-10-31",
+            {
+                "nutrient.csv": NUTRIENTS,
+                "measure_unit.csv": UNITS,
+                "food.csv": [{"fdc_id": "32", "data_type": "survey_fndds_food", "description": "Bananas, raw"}],
+                "food_nutrient.csv": [{"id": "j", "fdc_id": "32", "nutrient_id": "208", "amount": "95"}],
+                "food_portion.csv": [_portion("32", "", "9999", "1 small", "", "101")],
+            },
+        )
+        foods = _by_name(builder.build([survey, sr_legacy]))
+        assert foods["Bananas, raw"][0] == 89
+        assert dict(foods["Bananas, raw"][1])["small"] == 101
 
     def test_sorted_by_name(self, sr_legacy, foundation):
         names = [food[0] for food in builder.build([sr_legacy, foundation])["foods"]]
@@ -171,8 +215,9 @@ class TestCommittedIndex:
     """Sanity checks on the shipped file, which the app trusts as-is."""
 
 
-    def test_has_thousands_of_foods(self, index):
-        assert len(index["foods"]) > 5000
+    def test_includes_the_expanded_fndds_catalog(self, index):
+        assert len(index["foods"]) > 12_000
+        assert "Adobo, with noodles" in {food[0] for food in index["foods"]}
 
     def test_every_food_is_well_formed(self, index):
         for name, kcal, portions in index["foods"]:
