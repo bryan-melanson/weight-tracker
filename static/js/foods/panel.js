@@ -7,6 +7,11 @@
 
 import { fmtInt } from '../format.js';
 import {
+  loadBrandedApiKey,
+  saveBrandedApiKey,
+  searchBrandedFoods,
+} from './branded.js';
+import {
   CUSTOM_BASES,
   GROUP_LABELS,
   buildCatalog,
@@ -77,6 +82,10 @@ export function mountFoodPanel({ context, save, setStatus }) {
   // What the picker is doing: adding a food, or editing item `index`.
   let picking = null;
   let searchTimer = null;
+  let brandedQuery = '';
+  let brandedHits = [];
+  let brandedMessage = '';
+  let brandedController = null;
 
   const nodes = {
     date: $('#food-date'),
@@ -87,6 +96,11 @@ export function mountFoodPanel({ context, save, setStatus }) {
     note: $('#food-results-note'),
     results: $('#food-results'),
     customOpen: $('#food-custom-open'),
+    brandedSettings: $('#food-branded-settings'),
+    brandedKey: $('#food-branded-key'),
+    brandedKeySave: $('#food-branded-key-save'),
+    brandedKeyNote: $('#food-branded-key-note'),
+    brandedSearch: $('#food-branded-search'),
     picker: $('#food-picker'),
     pickerName: $('#food-picker-name'),
     amount: $('#food-amount'),
@@ -123,6 +137,11 @@ export function mountFoodPanel({ context, save, setStatus }) {
     const ok = await commit([...foodsOf(entry), item], `Added ${item.name} — ${kcalText(itemKcal(item))}.`);
     if (ok) {
       nodes.query.value = '';
+      brandedQuery = '';
+      brandedHits = [];
+      brandedMessage = '';
+      brandedController?.abort();
+      brandedController = null;
       showResults();
     }
     return ok;
@@ -166,13 +185,18 @@ export function mountFoodPanel({ context, save, setStatus }) {
     return resultButton(food.name, `${fmtInt(food.kcal100)} kcal / 100 g`, () => openPicker(food));
   }
 
+  function brandedButton(food) {
+    const detail = `${fmtInt(food.kcal100)} kcal / 100 g${food.brandOwner ? ` · ${food.brandOwner}` : ''}`;
+    return resultButton(food.name, detail, () => openPicker(food), 'USDA Branded');
+  }
+
   function showResults() {
     const query = nodes.query.value.trim();
     const { date, entries } = context();
     const recent = recentFoods(entries, { excludeDate: date, limit: query ? 50 : RECENT_LIMIT });
 
     if (!query) {
-      nodes.note.textContent = recent.length ? 'Recent — tap to add it again as before.' : '';
+      nodes.note.textContent = brandedMessage || (recent.length ? 'Recent — tap to add it again as before.' : '');
       nodes.results.replaceChildren(...recent.map((item) => recentButton(item)));
       return;
     }
@@ -197,19 +221,71 @@ export function mountFoodPanel({ context, save, setStatus }) {
     const mine = searchMine(myFoods(entries, catalog, { exclude: [EARLIER_TOTAL] }), query).slice(0, MINE_LIMIT);
     const indexedRecent = recentHits.filter((item) => catalog.byName.has(item.name));
     const hits = searchCatalog(catalog, query, RESULT_LIMIT);
-    nodes.note.textContent = hits.length || indexedRecent.length || mine.length
+    const currentBranded = brandedQuery === query ? brandedHits : [];
+    nodes.note.textContent = brandedMessage || (hits.length || indexedRecent.length || mine.length || currentBranded.length
       ? ''
-      : `Nothing matches “${query}”. Try fewer or shorter words, or add it as a food that isn't listed.`;
+      : `Nothing matches “${query}”. Try fewer words, add it as a food that isn't listed, or search USDA Branded foods below.`);
     nodes.results.replaceChildren(
       ...mine.map(myFoodButton),
       ...indexedRecent.map((item) => recentButton(item, 'Recent')),
       ...hits.map(catalogButton),
+      ...currentBranded.map(brandedButton),
     );
   }
 
   function onQuery() {
     clearTimeout(searchTimer);
+    const query = nodes.query.value.trim();
+    if (brandedQuery !== query) {
+      brandedController?.abort();
+      brandedController = null;
+      nodes.brandedSearch.disabled = false;
+      brandedQuery = '';
+      brandedHits = [];
+      brandedMessage = '';
+    }
     searchTimer = setTimeout(showResults, SEARCH_DELAY_MS);
+  }
+
+  async function onBrandedSearch() {
+    const query = nodes.query.value.trim();
+    if (!query) {
+      nodes.note.textContent = 'Enter a food name to search the USDA Branded Foods catalog.';
+      nodes.query.focus();
+      return;
+    }
+    const apiKey = loadBrandedApiKey();
+    if (!apiKey) {
+      nodes.brandedSettings.open = true;
+      nodes.note.textContent = 'Add your free USDA API key below to search branded foods.';
+      nodes.brandedKey.focus();
+      return;
+    }
+
+    brandedController?.abort();
+    const controller = new AbortController();
+    brandedController = controller;
+    brandedQuery = query;
+    brandedHits = [];
+    brandedMessage = 'Searching USDA Branded Foods…';
+    nodes.brandedSearch.disabled = true;
+    showResults();
+
+    try {
+      brandedHits = (await searchBrandedFoods(query, apiKey, { signal: controller.signal })).slice(0, 10);
+      brandedMessage = brandedHits.length
+        ? `USDA Branded Foods — ${brandedHits.length} results.`
+        : `No USDA branded foods match “${query}”.`;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      brandedMessage = error.message || 'USDA branded search is unavailable.';
+    } finally {
+      if (brandedController === controller) {
+        brandedController = null;
+        nodes.brandedSearch.disabled = false;
+        showResults();
+      }
+    }
   }
 
   /* --- the amount picker ---------------------------------------------- */
@@ -429,8 +505,26 @@ export function mountFoodPanel({ context, save, setStatus }) {
   nodes.query.addEventListener('input', onQuery);
   nodes.query.addEventListener('focus', () => { loadCatalog().then((loaded) => { catalog = loaded; }).catch(() => {}); });
   nodes.query.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') { nodes.query.value = ''; showResults(); }
+    if (event.key === 'Escape') {
+      nodes.query.value = '';
+      brandedQuery = '';
+      brandedHits = [];
+      brandedMessage = '';
+      brandedController?.abort();
+      brandedController = null;
+      nodes.brandedSearch.disabled = false;
+      showResults();
+    }
   });
+  nodes.brandedKey.value = loadBrandedApiKey();
+  nodes.brandedKeySave.addEventListener('click', () => {
+    const saved = saveBrandedApiKey(nodes.brandedKey.value);
+    nodes.brandedKeyNote.textContent = saved
+      ? nodes.brandedKey.value.trim() ? 'USDA API key saved on this device.' : 'Saved key removed.'
+      : 'Could not save the key in this browser.';
+    if (saved) nodes.brandedKey.value = loadBrandedApiKey();
+  });
+  nodes.brandedSearch.addEventListener('click', onBrandedSearch);
   nodes.customBasis.replaceChildren(
     ...CUSTOM_BASES.map((basis) => {
       const option = el('option', null, basis.label);

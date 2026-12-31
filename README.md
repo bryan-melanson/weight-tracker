@@ -191,12 +191,18 @@ total for that day, adding the first food keeps it as an item, "Calories
 logged before the food list", which you can remove like any other. A day with
 no foods works exactly as before, typed total and all.
 
-The search runs on the device against a copy of the index shipped with the
-app, so it works offline and sends nothing anywhere. The calories are USDA
+Generic-food search runs on the device against an index shipped with the app,
+so it works offline and sends nothing anywhere. The index is from USDA
 FoodData Central's ([SR Legacy](https://fdc.nal.usda.gov/), Foundation Foods,
 and FNDDS survey foods, public domain). FNDDS adds common foods as eaten and
-prepared dishes. The separate USDA Branded Foods catalog is not included, so a
-packaged product is best added from its label as a food that isn't listed.
+prepared dishes.
+
+**Search USDA Branded Foods** reaches the USDA API on request and can find
+packaged products such as Pop-Tarts. It needs a free
+[USDA API key](https://fdc.nal.usda.gov/api-key-signup.html); the key is stored
+in this browser and sent to USDA only with an explicit branded-food search.
+Branded search requires an internet connection; the generic index continues
+to work offline.
 
 **Settings** holds your standing settings on two tabs. **Targets**: weight
 unit (pounds by default, or kilograms), a calorie target for each weekday, a

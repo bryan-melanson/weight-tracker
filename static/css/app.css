@@ -146,6 +146,14 @@ body {
 .meter__fill--over { background: var(--series-over); }
 
 .food-search { display: flex; flex-direction: column; gap: 6px; }
+.food-branded-settings { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.food-branded-settings summary { color: var(--text-muted); cursor: pointer; font-size: 12px; }
+.food-branded-settings__body { display: grid; gap: 6px; padding-top: 8px; }
+.food-branded-settings__body > label { font-size: 12px; font-weight: 600; }
+.food-branded-settings__row { display: flex; gap: 8px; }
+.food-branded-settings__row input { min-width: 0; flex: 1; }
+.food-branded-settings__body p { margin: 0; }
+.food-branded-search { align-self: flex-start; }
 .food-results__note { margin: 0; font-size: 12px; }
 .food-results__note:empty { display: none; }
 .food-results, .food-items { list-style: none; margin: 0; padding: 0; }
