@@ -96,22 +96,6 @@
         <input type="search" id="food-query" autocomplete="off" autocapitalize="off" spellcheck="false"
                enterkeyhint="search" placeholder="Search foods"
                aria-controls="food-results" aria-describedby="food-results-note">
-        <details class="food-branded-settings" id="food-branded-settings">
-          <summary>Set up branded-food search</summary>
-          <div class="food-branded-settings__body">
-            <label for="food-branded-key">Free USDA FoodData Central API key</label>
-            <div class="food-branded-settings__row">
-              <input type="password" id="food-branded-key" autocomplete="off" spellcheck="false"
-                     aria-describedby="food-branded-key-help">
-              <button type="button" class="btn btn--ghost" id="food-branded-key-save">Save key</button>
-            </div>
-            <p class="field__hint" id="food-branded-key-help">
-              Saved only in this browser. It is sent to USDA only when you search branded foods.
-              <a href="https://fdc.nal.usda.gov/api-key-signup.html" target="_blank" rel="noopener noreferrer">Get a free key</a>.
-            </p>
-            <p class="field__hint" id="food-branded-key-note" aria-live="polite"></p>
-          </div>
-        </details>
         <button type="button" class="btn btn--ghost food-branded-search" id="food-branded-search">
           Search USDA Branded Foods
         </button>
@@ -176,7 +160,7 @@
       <ul class="food-items" id="food-items" aria-label="Foods on this day"></ul>
       <p class="field__hint food-card__source">
         Generic foods are searched on this device; branded foods use USDA search on request.
-        <span class="app-version">App version <span id="app-version">v15</span>.</span>
+        <span class="app-version">App version <span id="app-version">v16</span>.</span>
       </p>
     </section>
 
@@ -286,6 +270,23 @@
           <button type="submit" class="btn btn--primary">Save profile</button>
         </div>
       </form>
+
+      <details class="food-branded-settings" id="food-branded-settings">
+        <summary>Branded-food search API key</summary>
+        <div class="food-branded-settings__body">
+          <label for="food-branded-key">Free USDA FoodData Central API key</label>
+          <div class="food-branded-settings__row">
+            <input type="password" id="food-branded-key" autocomplete="off" spellcheck="false"
+                   aria-describedby="food-branded-key-help">
+            <button type="button" class="btn btn--ghost" id="food-branded-key-save">Save key</button>
+          </div>
+          <p class="field__hint" id="food-branded-key-help">
+            Saved only in this browser. It is sent to USDA only when you search branded foods.
+            <a href="https://fdc.nal.usda.gov/api-key-signup.html" target="_blank" rel="noopener noreferrer">Get a free key</a>.
+          </p>
+          <p class="field__hint" id="food-branded-key-note" aria-live="polite"></p>
+        </div>
+      </details>
     </section>
   </section>
 
