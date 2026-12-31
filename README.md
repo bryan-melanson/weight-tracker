@@ -147,7 +147,8 @@ same date again updates it, so you can log weight in the morning and calories
 at night.
 
 **Food** is the day's food log, beside the form and following its date. Search
-about 8,000 foods by name — banana, oats, cheddar — pick one, and give an
+over 13,000 foods by name — banana, oats, cheddar, or prepared dishes like
+casseroles and soups — pick one, and give an
 amount; the calories show as you type. The measure list is grouped:
 
 - **Portions** USDA sized for that food: "medium", "slice", "large".
@@ -192,9 +193,10 @@ no foods works exactly as before, typed total and all.
 
 The search runs on the device against a copy of the index shipped with the
 app, so it works offline and sends nothing anywhere. The calories are USDA
-FoodData Central's ([SR Legacy](https://fdc.nal.usda.gov/) and Foundation
-Foods, public domain): generic foods, not brands, so a packaged product is
-best added from its label as a food that isn't listed.
+FoodData Central's ([SR Legacy](https://fdc.nal.usda.gov/), Foundation Foods,
+and FNDDS survey foods, public domain). FNDDS adds common foods as eaten and
+prepared dishes. The separate USDA Branded Foods catalog is not included, so a
+packaged product is best added from its label as a food that isn't listed.
 
 **Settings** holds your standing settings on two tabs. **Targets**: weight
 unit (pounds by default, or kilograms), a calorie target for each weekday, a
@@ -339,12 +341,13 @@ tests/           Python tests (pytest) and JS tests (node:test)
 ### The food index
 
 `static/foods.json` is generated, not hand-edited. `tools/build_food_index.py`
-reads USDA's SR Legacy and Foundation Foods CSV releases and keeps, for each
-food, its name, its calories per 100 g, and its household measures normalized
-to one of each ("cup, mashed" = 225 g). Foods listed under the same name more
-than once are merged, preferring Foundation Foods' newer analysis. The result
-is about 800 KB, 130 KB over the wire compressed, and the service worker
-caches it with the rest of the app.
+reads USDA's SR Legacy, Foundation Foods, and FNDDS survey food CSV releases
+and keeps, for each food, its name, its calories per 100 g, and its household
+measures normalized to one of each ("cup, mashed" = 225 g). Foods listed under
+the same name more than once are merged, preferring Foundation Foods' newer
+analysis, then SR Legacy, then survey-derived values; measures from all
+matching entries are retained. The result stays small enough for the service
+worker to cache with the rest of the app.
 
 `.github/workflows/food-index.yml` runs the builder on GitHub's runners and
 commits the result to the branch it ran on — never to `master` directly. To
@@ -353,7 +356,7 @@ branch and push; the workflow rebuilds the file there for review. The builder
 uses only the standard library and also runs locally against downloaded zips:
 
 ```bash
-python3 tools/build_food_index.py sr_legacy.zip foundation.zip
+python3 tools/build_food_index.py sr_legacy.zip foundation.zip fndds.zip
 ```
 
 ### Two backends, one frontend

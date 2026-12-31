@@ -3,7 +3,7 @@
     python3 tools/build_food_index.py            # download and build
     python3 tools/build_food_index.py a.zip b.zip  # build from local zips
 
-Reads the SR Legacy and Foundation Foods CSV releases and writes
+Reads the SR Legacy, Foundation Foods, and FNDDS CSV releases and writes
 static/foods.json: every food's name, its calories per 100 g, and the
 household portions USDA measured for it ("1 cup, chopped" = 160 g). Nothing
 else from the release is kept, so the file stays small enough to precache.
@@ -18,6 +18,7 @@ Standard library only, like the rest of the project.
 import csv
 import io
 import json
+import re
 import sys
 import urllib.request
 import zipfile
@@ -29,10 +30,16 @@ OUTPUT = ROOT / "static" / "foods.json"
 BASE = "https://fdc.nal.usda.gov/fdc-datasets/"
 RELEASES = (
     BASE + "FoodData_Central_sr_legacy_food_csv_2018-04.zip",
-    BASE + "FoodData_Central_foundation_food_csv_2026-04-30.zip",
+    BASE + "FoodData_Central_foundation_food_csv_2026-10-29.zip",
+    BASE + "FoodData_Central_survey_food_csv_2024-10-31.zip",
 )
 
-KEPT_TYPES = {"sr_legacy_food": "sr", "foundation_food": "foundation"}
+KEPT_TYPES = {
+    "sr_legacy_food": "sr",
+    "foundation_food": "foundation",
+    "survey_fndds_food": "survey",
+}
+SOURCE_PRIORITY = {"foundation": 0, "sr": 1, "survey": 2}
 
 # Energy, in the order to trust it. SR Legacy reports "Energy" in kcal; many
 # Foundation foods report only the Atwater-factor energies instead.
@@ -106,7 +113,13 @@ def build(archives) -> dict:
     for archive in archives:
         for row in _rows(archive, "nutrient.csv"):
             if row.get("unit_name", "").upper() == "KCAL" and row["name"] in ENERGY_PREFERENCE:
-                energy_ids[row["id"]] = ENERGY_PREFERENCE.index(row["name"])
+                rank = ENERGY_PREFERENCE.index(row["name"])
+                # FNDDS references the nutrient number (e.g. 208), while
+                # Foundation and SR Legacy generally reference nutrient ID
+                # (e.g. 1008). Accept either form from food_nutrient.csv.
+                energy_ids[row["id"]] = rank
+                if row.get("nutrient_nbr"):
+                    energy_ids[row["nutrient_nbr"]] = rank
         for row in _rows(archive, "measure_unit.csv"):
             units[row["id"]] = row["name"]
         for row in _rows(archive, "food.csv"):
@@ -135,16 +148,23 @@ def build(archives) -> dict:
                 row.get("portion_description", ""),
                 row.get("modifier", ""),
             )
+            if food["source"] == "survey":
+                # FNDDS includes an unhelpful placeholder alongside its
+                # portions. It also prefixes many useful measures with "1";
+                # remove that so "1 cup" can use the app's cup conversions.
+                if label.casefold() == "quantity not specified":
+                    continue
+                label = re.sub(r"^1\s+", "", label)
             if label:
                 food["portions"].setdefault(label, grams / (amount or 1))
 
-    # The two releases, and Foundation Foods within itself, list some foods
-    # more than once under one name ("Broccoli, raw" three times). Offering
-    # three identical rows is noise, so they merge: the energy of the most
-    # recently analysed one — Foundation over SR Legacy — and every measure
-    # any of them had.
+    # USDA releases, and Foundation Foods within itself, list some foods more
+    # than once under one name ("Broccoli, raw" three times). Offering
+    # duplicate rows is noise, so they merge: Foundation's newer analysis is
+    # preferred to SR Legacy, which is preferred to survey-derived values;
+    # portions from all matching records are retained.
     merged: dict[str, dict] = {}
-    order = sorted(foods.values(), key=lambda food: food["source"] != "foundation")
+    order = sorted(foods.values(), key=lambda food: SOURCE_PRIORITY[food["source"]])
     for food in order:
         if not food["energy"]:
             continue  # nothing to count it by
@@ -160,7 +180,10 @@ def build(archives) -> dict:
     out.sort(key=lambda item: item[0].lower())
 
     return {
-        "source": "USDA FoodData Central: SR Legacy (2018-04) and Foundation Foods (2026-04). Public domain.",
+        "source": (
+            "USDA FoodData Central: SR Legacy (2018-04), Foundation Foods "
+            "(2026-10), and FNDDS survey foods (2021-2023, 2024-10). Public domain."
+        ),
         "fields": ["name", "kcal_per_100g", "portions[label, grams]"],
         "foods": out,
     }
