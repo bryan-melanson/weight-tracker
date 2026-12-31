@@ -199,8 +199,9 @@ prepared dishes.
 
 **Search USDA Branded Foods** reaches the USDA API on request and can find
 packaged products such as Pop-Tarts. It needs a free
-[USDA API key](https://fdc.nal.usda.gov/api-key-signup.html); the key is stored
-in this browser and sent to USDA only with an explicit branded-food search.
+[USDA API key](https://fdc.nal.usda.gov/api-key-signup.html), set up under
+**Settings → Branded-food search API key**; the key is stored in this browser
+and sent to USDA only with an explicit branded-food search.
 Branded search requires an internet connection; the generic index continues
 to work offline.
 
